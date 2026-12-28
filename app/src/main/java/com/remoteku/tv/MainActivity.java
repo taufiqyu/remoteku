@@ -13,6 +13,14 @@ import java.net.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
+    private android.webkit.ValueCallback<android.net.Uri[]> picker;
+
+    @Override protected void onActivityResult(int req, int res, Intent d) {
+        if (picker == null) return;
+        picker.onReceiveValue(android.webkit.WebChromeClient.FileChooserParams.parseResult(res, d));
+        picker = null;
+    }
+
     static String pin(Context c) {
         SharedPreferences s = c.getSharedPreferences("r", 0);
         String p = s.getString("pin", null);
@@ -35,6 +43,14 @@ public class MainActivity extends Activity {
                     setRequestedOrientation(on ? 6 : 1); // sensorLandscape : portrait
                 }
             }, "App");
+            w.setWebChromeClient(new android.webkit.WebChromeClient() {
+                @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<android.net.Uri[]> cb, FileChooserParams fp) {
+                    if (picker != null) picker.onReceiveValue(null);
+                    picker = cb;
+                    startActivityForResult(fp.createIntent(), 1);
+                    return true;
+                }
+            });
             w.loadUrl("file:///android_asset/remote.html");
             setContentView(w);
             return;
@@ -57,13 +73,6 @@ public class MainActivity extends Activity {
         p.setText("2. Pilih keyboard");
         p.setOnClickListener(v -> ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
         l.addView(p);
-        Button x = new Button(this);
-        x.setText("3. Aktifkan aksesibilitas");
-        x.setOnClickListener(v -> {
-            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-            catch (Exception e) { Toast.makeText(this, "Buka lewat Setelan TV > Aksesibilitas", 1).show(); }
-        });
-        l.addView(x);
         setContentView(l);
     }
 

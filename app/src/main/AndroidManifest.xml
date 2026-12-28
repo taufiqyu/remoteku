@@ -2,6 +2,10 @@
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-feature android:name="android.software.leanback" android:required="false"/>
   <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+  <queries>
+    <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+    <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent>
+  </queries>
   <application android:label="RemoteKu" android:usesCleartextTraffic="true"
       android:icon="@android:drawable/ic_menu_send" android:banner="@android:drawable/ic_menu_send">
     <activity android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize" android:name=".MainActivity" android:exported="true">
@@ -11,5 +15,9 @@
         <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
       </intent-filter>
     </activity>
+    <service android:name=".RemoteIme" android:exported="true" android:permission="android.permission.BIND_INPUT_METHOD">
+      <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
+      <meta-data android:name="android.view.im" android:resource="@xml/method"/>
+    </service>
   </application>
 </manifest>

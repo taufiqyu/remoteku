@@ -1,7 +1,14 @@
 package com.remoteku.tv;
 
 import android.inputmethodservice.InputMethodService;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.net.Uri;
+import android.os.Environment;
+import android.provider.MediaStore;
+import org.json.JSONObject;
 import android.media.AudioManager;
 import android.os.*;
 import android.provider.Settings;
@@ -33,43 +40,94 @@ public class RemoteIme extends InputMethodService {
         try {
             server = new ServerSocket(8899);
             while (!server.isClosed()) {
-                try (Socket s = server.accept()) {
-                    s.setSoTimeout(2000);
-                    String line = new BufferedReader(new InputStreamReader(s.getInputStream(), "UTF-8")).readLine();
-                    String code = handle(line);
-                    if (code.startsWith("403")) Thread.sleep(1000); // perlambat tebak PIN
-                    s.getOutputStream().write(("HTTP/1.1 " + code + "\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes());
-                } catch (Exception ignored) {}
+                Socket s = server.accept();
+                Runnable job = () -> client(s);
+                // perintah tombol diproses berurutan, upload di thread sendiri
+                new Thread(job).start();
             }
         } catch (IOException ignored) {}
     }
 
+    private static String line(InputStream in) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        for (int c; (c = in.read()) != -1 && c != '\n' && b.size() < 8192; ) if (c != '\r') b.write(c);
+        return b.toString("UTF-8");
+    }
+
+    private void client(Socket sock) {
+        try (Socket s = sock) {
+            s.setSoTimeout(15000);
+            InputStream in = new BufferedInputStream(s.getInputStream());
+            String[] first = line(in).split(" ");
+            long len = 0;
+            for (String h; !(h = line(in)).isEmpty(); )
+                if (h.toLowerCase(Locale.ROOT).startsWith("content-length:")) len = Long.parseLong(h.substring(15).trim());
+            String code = "200 OK", body = "";
+            if (!first[0].equals("OPTIONS")) {
+                Map<String, String> q = new HashMap<>();
+                for (String kv : first[1].substring(first[1].indexOf('?') + 1).split("&")) {
+                    String[] x = kv.split("=", 2);
+                    if (x.length == 2) q.put(x[0], URLDecoder.decode(x[1], "UTF-8"));
+                }
+                if (!MainActivity.pin(this).equals(q.get("p"))) { Thread.sleep(1000); code = "403 Forbidden"; }
+                else if (q.containsKey("f")) save(q.get("f"), in, len);
+                else if (q.containsKey("apps")) body = apps();
+                else handle(q);
+            }
+            byte[] out = body.getBytes("UTF-8");
+            OutputStream o = s.getOutputStream();
+            o.write(("HTTP/1.1 " + code + "\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: *\r\nAccess-Control-Allow-Methods: GET, POST\r\nContent-Length: " + out.length + "\r\nConnection: close\r\n\r\n").getBytes());
+            o.write(out);
+        } catch (Exception ignored) {}
+    }
+
+    private void save(String name, InputStream in, long len) throws IOException {
+        name = new File(name).getName();
+        Uri uri = null;
+        OutputStream o;
+        File file = null;
+        if (Build.VERSION.SDK_INT >= 29) {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+            uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+            o = getContentResolver().openOutputStream(uri);
+        } else o = new FileOutputStream(file = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), name));
+        try (OutputStream out = o) {
+            byte[] b = new byte[65536];
+            while (len > 0) {
+                int n = in.read(b, 0, (int) Math.min(b.length, len));
+                if (n < 0) throw new EOFException();
+                out.write(b, 0, n);
+                len -= n;
+            }
+        } catch (IOException e) {
+            if (uri != null) getContentResolver().delete(uri, null, null);
+            if (file != null) file.delete();
+            throw e;
+        }
+    }
+
+    private String apps() throws Exception {
+        PackageManager pm = getPackageManager();
+        JSONObject j = new JSONObject();
+        for (String cat : new String[]{Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_LEANBACK_LAUNCHER})
+            for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0))
+                j.put(r.activityInfo.packageName, r.loadLabel(pm).toString());
+        return j.toString();
+    }
+
+    private void open(Intent i) {
+        if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
     private static int num(Map<String, String> q, String n) { return Integer.parseInt(q.get(n)); }
 
-    private String handle(String line) throws Exception {
-        if (line == null) return "400 Bad";
-        String path = line.split(" ")[1];
-        Map<String, String> q = new HashMap<>();
-        for (String kv : path.substring(path.indexOf('?') + 1).split("&")) {
-            String[] x = kv.split("=", 2);
-            if (x.length == 2) q.put(x[0], URLDecoder.decode(x[1], "UTF-8"));
-        }
-        if (!MainActivity.pin(this).equals(q.get("p"))) return "403 Forbidden";
-        Acc acc = Acc.me;
-        boolean dpadA = false;
-        if (q.containsKey("a") && Build.VERSION.SDK_INT >= 33 && acc != null) {
-            int k = num(q, "k");
-            dpadA = k >= 19 && k <= 23;
-            if (dpadA && !"1".equals(q.get("u"))) acc.performGlobalAction(k - 3);
-        }
-        if (q.containsKey("g")) {
-            int g = num(q, "g");
-            if (acc == null) {
-                if (g != 1) return "503 NoAccessibility";
-                ui.post(() -> sendDownUpKeyEvents(KeyEvent.KEYCODE_BACK));
-            } else if (g == 0) {
-                startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } else acc.performGlobalAction(g);
+    private void handle(Map<String, String> q) {
+        if (q.containsKey("home")) open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME));
+        if (q.containsKey("set")) open(new Intent(Settings.ACTION_SETTINGS));
+        if (q.containsKey("app")) {
+            Intent i = getPackageManager().getLeanbackLaunchIntentForPackage(q.get("app"));
+            open(i != null ? i : getPackageManager().getLaunchIntentForPackage(q.get("app")));
         }
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
         if (q.containsKey("v")) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, num(q, "v"), AudioManager.FLAG_SHOW_UI);
@@ -77,14 +135,13 @@ public class RemoteIme extends InputMethodService {
             am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, num(q, "m")));
             am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, num(q, "m")));
         }
-        final boolean skip = dpadA;
         ui.post(() -> {
             InputConnection c = getCurrentInputConnection();
             if (c == null) return;
             for (int i = q.containsKey("d") ? Math.min(num(q, "d"), 500) : 0; i > 0; i--) sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
             if (q.containsKey("t")) c.commitText(q.get("t"), 1);
             if (q.containsKey("e") && !sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER);
-            if (q.containsKey("k") && !skip) {
+            if (q.containsKey("k")) {
                 int key = num(q, "k");
                 int action = "1".equals(q.get("u")) ? KeyEvent.ACTION_UP : KeyEvent.ACTION_DOWN;
                 long now = SystemClock.uptimeMillis();
@@ -92,6 +149,5 @@ public class RemoteIme extends InputMethodService {
                 c.sendKeyEvent(new KeyEvent(now, now, action, key, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, source));
             }
         });
-        return "200 OK";
     }
 }
