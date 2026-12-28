@@ -30,6 +30,11 @@ public class MainActivity extends Activity {
             WebView w = new WebView(this);
             w.getSettings().setJavaScriptEnabled(true);
             w.getSettings().setDomStorageEnabled(true);
+            w.addJavascriptInterface(new Object() {
+                @android.webkit.JavascriptInterface public void land(boolean on) {
+                    setRequestedOrientation(on ? 6 : 1); // sensorLandscape : portrait
+                }
+            }, "App");
             w.loadUrl("file:///android_asset/remote.html");
             setContentView(w);
             return;
@@ -52,6 +57,13 @@ public class MainActivity extends Activity {
         p.setText("2. Pilih keyboard");
         p.setOnClickListener(v -> ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
         l.addView(p);
+        Button x = new Button(this);
+        x.setText("3. Aktifkan aksesibilitas");
+        x.setOnClickListener(v -> {
+            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+            catch (Exception e) { Toast.makeText(this, "Buka lewat Setelan TV > Aksesibilitas", 1).show(); }
+        });
+        l.addView(x);
         setContentView(l);
     }
 
