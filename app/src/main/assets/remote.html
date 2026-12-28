@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+body{margin:0;padding:12px;background:#17233b;color:#fff;font:16px sans-serif;user-select:none}
+input,button{font:inherit;border:0;border-radius:8px;padding:14px}
+input{min-width:0;background:#fff;color:#000}button{background:#31456e;color:#fff;touch-action:none}
+button:active{background:#e8a317;color:#000}
+.r{display:flex;gap:8px;margin-bottom:8px}.r>*{flex:1}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+</style>
+<div class="r"><input id="ip" placeholder="IP TV" inputmode="decimal"><input id="pin" placeholder="PIN" inputmode="numeric"></div>
+<div class="r"><button onclick="save()">Simpan dan tes</button></div><p id="st"></p>
+<div class="r"><input id="txt" placeholder="Ketik teks di sini"><button style="flex:0" onclick="kirim()">Kirim</button></div>
+<div class="r"><button data-k="67">Hapus</button><button data-k="66">Enter</button><button data-k="4">Kembali</button></div>
+<div class="g"><button data-k="102">L1</button><button data-k="19">▲</button><button data-k="103">R1</button>
+<button data-k="21">◀</button><button data-k="23">OK</button><button data-k="22">▶</button>
+<button data-k="109">Select</button><button data-k="20">▼</button><button data-k="108">Start</button></div>
+<div class="g"><span></span><button data-k="100">Y</button><span></span>
+<button data-k="99">X</button><span></span><button data-k="97">B</button>
+<span></span><button data-k="96">A</button></div>
+<script>
+const $=id=>document.getElementById(id);
+for(const i of ['ip','pin'])$(i).value=localStorage.getItem(i)||'';
+let q=Promise.resolve();
+function send(p){q=q.then(()=>fetch(`http://${$('ip').value.trim()}:8899/?p=${encodeURIComponent($('pin').value.trim())}&${p}`,{signal:AbortSignal.timeout(2500)}))
+.then(r=>$('st').textContent=r.ok?'Terhubung':'PIN salah',()=>$('st').textContent='TV tidak terjangkau. Cek IP, Wi-Fi, dan keyboard aktif.');return q}
+function save(){for(const i of ['ip','pin'])localStorage.setItem(i,$(i).value.trim());send('')}
+function kirim(){const v=$('txt').value;if(v)send('t='+encodeURIComponent(v)).then(()=>{if($('st').textContent=='Terhubung')$('txt').value=''})}
+for(const b of document.querySelectorAll('[data-k]')){let on=false;
+b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);on=true;send('k='+b.dataset.k)};
+b.onpointerup=b.onpointercancel=()=>{if(on){on=false;send('k='+b.dataset.k+'&u=1')}}}
+</script>
