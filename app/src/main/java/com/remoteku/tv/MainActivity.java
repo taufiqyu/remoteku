@@ -55,6 +55,10 @@ public class MainActivity extends Activity {
             setContentView(w);
             return;
         }
+        new Thread(() -> {
+            String m2 = Root.setupIme() ? "Root OK: keyboard RemoteKu aktif" : "Root ditolak, aktifkan keyboard manual";
+            runOnUiThread(() -> Toast.makeText(this, m2, 1).show());
+        }).start();
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(80, 60, 80, 60);

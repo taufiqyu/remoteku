@@ -123,7 +123,16 @@ public class RemoteIme extends InputMethodService {
     private static int num(Map<String, String> q, String n) { return Integer.parseInt(q.get(n)); }
 
     private void handle(Map<String, String> q) {
-        if (q.containsKey("home")) open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME));
+        // tombol sistem lewat root
+        if (q.containsKey("home") || q.containsKey("3")) Root.send("input keyevent 3");
+        if (q.containsKey("82")) q.put("set", "1");
+        if (q.containsKey("k")) {
+            int k = num(q, "k");
+            if (k == 26 || k == 219 || k == 3) {
+                if (!"1".equals(q.get("u"))) Root.send("input keyevent " + k);
+                return;
+            }
+        }
         if (q.containsKey("set")) open(new Intent(Settings.ACTION_SETTINGS));
         if (q.containsKey("app")) {
             Intent i = getPackageManager().getLeanbackLaunchIntentForPackage(q.get("app"));
