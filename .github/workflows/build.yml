@@ -11,4 +11,21 @@ jobs:
         with: {gradle-version: '8.9'}
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
-        with: {name: remoteku, path: app/build/outputs/apk/debug/*.apk}
+        with: {name: remoteku-apk, path: app/build/outputs/apk/debug/*.apk}
+  module:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd module
+          JAR=$ANDROID_HOME/platforms/android-35/android.jar
+          D8=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/d8
+          mkdir out
+          javac -source 8 -target 8 -classpath $JAR -d out src/Daemon.java
+          $D8 --min-api 23 --lib $JAR --output out out/*.class
+          cp out/classes.dex zip/remoteku.dex
+          BIN=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
+          $BIN/armv7a-linux-androideabi21-clang -static -O2 src/vinput.c -o zip/vinput-arm
+          $BIN/aarch64-linux-android21-clang -static -O2 src/vinput.c -o zip/vinput-arm64
+      - uses: actions/upload-artifact@v4
+        with: {name: remoteku-module, path: module/zip/*}
