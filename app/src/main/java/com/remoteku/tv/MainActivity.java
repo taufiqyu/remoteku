@@ -13,6 +13,19 @@ import java.util.*;
 public class MainActivity extends Activity {
     private android.webkit.ValueCallback<android.net.Uri[]> picker;
 
+    private boolean full;
+
+    // sembunyikan bilah status dan navigasi saat di halaman Game
+    private void bars() {
+        getWindow().getDecorView().setSystemUiVisibility(full ? android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY : 0);
+    }
+
+    @Override public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus) bars();
+    }
+
     @Override protected void onActivityResult(int req, int res, Intent d) {
         if (picker == null) return;
         picker.onReceiveValue(android.webkit.WebChromeClient.FileChooserParams.parseResult(res, d));
@@ -42,7 +55,8 @@ public class MainActivity extends Activity {
                     return "";
                 }
                 @android.webkit.JavascriptInterface public void land(boolean on) {
-                    setRequestedOrientation(on ? 6 : 1); // sensorLandscape : portrait
+                    setRequestedOrientation(on ? 6 : 1);
+                    runOnUiThread(() -> { full = on; bars(); }); // sensorLandscape : portrait
                 }
             }, "App");
             w.setWebChromeClient(new android.webkit.WebChromeClient() {

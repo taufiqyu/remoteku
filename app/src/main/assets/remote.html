@@ -62,7 +62,6 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.35;strok
 .media-row button{min-height:48px;border-radius:15px;background:var(--bg)}
 
 button[data-k],button[data-v],button[data-m],button[data-h]{touch-action:none}
-#kb{position:fixed;top:-50px;left:-50px;opacity:0;pointer-events:none;width:1px;height:1px}
 
 /* Apps sheet */
 #sheet{position:fixed;left:0;right:0;bottom:0;max-height:58%;overflow:auto;background:var(--surface);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:16px;box-shadow:0 -14px 40px rgba(0,0,0,.65);z-index:20}
@@ -138,6 +137,16 @@ nav.dock{pointer-events:auto;display:flex;gap:4px;padding:6px;border-radius:999p
 nav.dock button{width:54px;height:42px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--muted)}
 nav.dock button:active{transform:none}
 nav.dock button.active{background:var(--accent);color:#fff}
+#typing{position:fixed;left:0;right:0;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line);border-radius:0 0 22px 22px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 14px 40px #000a}
+#typing .top{display:flex;justify-content:space-between;align-items:center}
+textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;resize:none;user-select:text}
+
+/* gamepad besar */
+.stick,.dpad-box,.abxy-box{width:min(31vw,62vh,270px)!important}
+.triggers button{height:14vh;font-size:14px}
+.mid-rail{width:76px;gap:6px}.mid-rail button{padding:7px 4px}
+.switch-pill button{padding:5px 8px}
+.abxy-box button{font-size:20px}
 </style>
 
 <div class="shell">
@@ -166,7 +175,7 @@ nav.dock button.active{background:var(--accent);color:#fff}
         <button data-k="219" data-i="mic" aria-label="Google Assistant"></button>
         <button id="tg" onclick="mode($('tpw').hidden?1:0)" aria-label="Mode kontrol"></button>
         <button data-i="apps" onclick="$('sheet').hidden=!$('sheet').hidden" aria-label="Aplikasi"></button>
-        <button data-i="kb" onclick="kb.focus()" aria-label="Keyboard"></button>
+        <button data-i="kb" onclick="$('typing').hidden=false;kb.focus()" aria-label="Keyboard"></button>
       </div>
 
       <div data-z="D-pad" class="card center-card">
@@ -318,7 +327,9 @@ nav.dock button.active{background:var(--accent);color:#fff}
     <div id="apps"></div>
   </div>
 
-  <input id="kb" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div id="typing" hidden><div class="top"><b>Ketik ke TV</b><button onclick="$('typing').hidden=true;kb.blur()">✕</button></div>
+<textarea id="kb" rows="4" placeholder="Ketik atau tempel di sini" autocapitalize="off"></textarea>
+<div class="row"><button onclick="kirim(0)">Kirim</button><button onclick="kirim(1)">Kirim + Enter</button></div><button onclick="hapusTV()">Hapus di TV</button></div>
 
   <div id="dockWrap" class="dock-wrap">
     <nav id="nav" class="dock" aria-label="Navigasi utama">
@@ -408,6 +419,7 @@ function show(n){
   $('dockWrap').hidden=n=='conn'||n=='game';
   $('power').hidden=n!='remote';
   $('sheet').hidden=true;
+  $('typing').hidden=true;
   document.querySelector('.head').hidden=n=='game';
   for(const b of all('nav.dock button'))b.classList.toggle('active',b.dataset.nav==n);
   kb.blur();
@@ -444,9 +456,11 @@ const set=(x,y)=>{knob.style.transform=`translate(${x*70}%,${y*70}%)`;ax[a+'x']=
 s.onpointermove=e=>{if(e.pointerId!==id)return;const r=s.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;const l=Math.max(1,Math.hypot(x,y));set(x/l,y/l)};
 s.onpointerdown=e=>{id=e.pointerId;s.setPointerCapture(id);s.onpointermove(e)};s.onpointerup=s.onpointercancel=()=>{id=null;set(0,0)}}
 
-const S='     ';let old=S;kb.value=S;
-kb.oninput=()=>{const a=[...old],b=[...kb.value];let i=0;while(i<a.length&&i<b.length&&a[i]==b[i])i++;old=kb.value;send(`d=${a.length-i}&t=${enc(b.slice(i).join(''))}`);if(old.length<2||old.length>200)old=kb.value=S};
-kb.onkeydown=e=>{if(e.key=='Enter'){send('e=1');old=kb.value=S}};
+// teks dikirim sekaligus, dipotong per 100 huruf
+async function kirim(enter){const t=kb.value.replace(/[\r\n]+/g,' ').replace(/[^\x20-\x7E]/g,'');
+for(let i=0;i<t.length;i+=100)if(await req('t='+enc(t.slice(i,i+100)),20000)===null)return;
+if(enter)await send('e=1');kb.value=''}
+async function hapusTV(){await send('k=123');await send('k=123&u=1');await send('d=200')}
 
 let pins=get('pins',{});
 function btn(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
