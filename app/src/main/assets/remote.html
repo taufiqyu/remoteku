@@ -1,57 +1,377 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TV Deck</title>
 <style>
-*{box-sizing:border-box;user-select:none}html,body{height:100%;margin:0}
-body{background:#f4efe6;color:#18181b;font:600 15px system-ui;display:flex;flex-direction:column}[hidden]{display:none!important}
-main{flex:1;overflow:auto;padding:12px}section{display:flex;flex-direction:column;gap:12px}
-button,input{font:inherit;border:1px solid #0002;border-radius:16px;padding:12px;background:#fffdf9;color:inherit}
-button:active,.on{background:#c2410c;color:#fff}input{user-select:auto}
-.row{display:flex;gap:10px;justify-content:space-between;align-items:center}.row>*{flex:1}
-.pw{flex:0 0 58px;height:58px;border-radius:50%;color:#b91c1c}
-#dp{width:min(76vw,300px);aspect-ratio:1;margin:auto;border-radius:50%;background:#ebe4d7;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:4px;padding:8px}
-#dp button{border-radius:50%;touch-action:none}
-.u{grid-area:1/2}.l{grid-area:2/1}.o{grid-area:2/2;background:#c2410c;color:#fff}.r{grid-area:2/3}.d{grid-area:3/2}
-#tp{height:260px;border-radius:24px;background:#ebe4d7;touch-action:none;display:grid;place-items:center;color:#6b665e}
-.pill{display:flex;flex-direction:column;border-radius:40px;background:#ebe4d7;padding:6px;gap:6px;text-align:center}
-button[data-k],button[data-v],button[data-m]{touch-action:none}
-nav{display:flex;gap:4px;padding:6px;background:#18181b}nav button{flex:1;padding:10px 0;font-size:12px}
-#st{text-align:center;font-size:12px;color:#b91c1c;min-height:16px}
-#kb{position:fixed;top:-50px;opacity:0}
-#game{flex-direction:row;height:100%;justify-content:space-between;touch-action:none}
-.side{display:flex;flex-direction:column;justify-content:space-between;align-items:center;width:36%}
-.stick{width:30vh;height:30vh;border-radius:50%;background:#ebe4d7;position:relative;touch-action:none}
-.stick i{position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:#18181b;pointer-events:none}
-.x{display:grid;grid-template:repeat(3,11vh)/repeat(3,11vh)}#game button{touch-action:none;padding:6px}
-.f{display:flex;gap:6px;align-items:center}.f button{padding:8px}.f .n{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}
-pre{white-space:pre-wrap;font-size:11px;user-select:text}
+:root{
+  --bg:#0b0d12;
+  --surface:#141821;
+  --surface-2:#1c2230;
+  --ink:#e7e9ee;
+  --muted:#8a92a6;
+  --line:rgba(255,255,255,.11);
+  --accent:#4f7cff;
+  --err:#ff5d6c;
+  --ok:#22c55e;
+  --warn:#f59e0b;
+}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:600 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+[hidden]{display:none!important}
+
+.shell{height:100%;display:flex;flex-direction:column;max-width:920px;margin:0 auto;position:relative}
+.head{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(11,13,18,.9);backdrop-filter:blur(12px);flex:none}
+.title{font-weight:800;letter-spacing:-.02em;font-size:16px}
+#st{margin-left:auto;padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;color:var(--err);max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#st:empty{display:none}
+
+main{flex:1;min-height:0;overflow:auto;padding:12px 14px 96px;touch-action:pan-y}
+main.game-lock{overflow:hidden;padding:10px 12px 12px}
+section{display:flex;flex-direction:column;gap:10px}
+
+button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:15px;background:var(--surface-2)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 12px;cursor:pointer;touch-action:manipulation;transition:transform .06s ease,background .12s ease,border-color .12s ease}
+button:active,button.on{transform:translateY(1px);background:var(--accent);border-color:var(--accent);color:#fff}
+input{width:100%;padding:11px 12px;background:var(--surface);user-select:auto;touch-action:auto}
+input:focus{outline:2px solid rgba(79,124,255,.35);border-color:var(--accent)}
+
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.35;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:12px;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}
+
+/* Remote */
+#remote{gap:10px;padding-top:46px}
+.util-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.util-grid button{min-height:48px;border-radius:16px;background:var(--bg)}
+
+.center-card{display:flex;flex-direction:column;gap:10px;align-items:center;padding:14px}
+#dp{width:min(66vw,232px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 45%,#1b2130,#10141c);border:1px solid var(--line);display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));padding:8px;gap:4px;box-shadow:inset 0 2px 14px rgba(0,0,0,.5)}
+#dp button{border:0;background:transparent;border-radius:50%;padding:0}
+#dp button:active,#dp button.on{background:var(--surface-2)}
+.u{grid-area:1/2}.l{grid-area:2/1}.r{grid-area:2/3}.d{grid-area:3/2}
+#dp .o{grid-area:2/2;background:var(--accent);color:#fff;font-size:15px;font-weight:800;box-shadow:0 6px 18px rgba(79,124,255,.35)}
+
+#tpw{width:100%;display:flex;flex-direction:column;gap:8px}
+#tp{height:212px;border-radius:18px;background:var(--bg);border:1px dashed rgba(255,255,255,.18);touch-action:none;display:grid;place-items:center;color:var(--muted);font-size:12.5px}
+
+.nav-row button{min-height:48px;border-radius:16px;background:var(--bg)}
+.vc-card{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.vc-pill{display:flex;flex-direction:column;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.vc-pill button{width:100%;border:0;border-radius:0;background:transparent;padding:10px}
+.vc-pill span{font-size:10px;letter-spacing:.1em;color:var(--muted);padding:2px 0}
+.mute-btn{width:64px;height:100%;min-height:92px;border-radius:18px;background:var(--bg)}
+.media-row button{min-height:48px;border-radius:15px;background:var(--bg)}
+
+button[data-k],button[data-v],button[data-m],button[data-h]{touch-action:none}
+#kb{position:fixed;top:-50px;left:-50px;opacity:0;pointer-events:none;width:1px;height:1px}
+
+/* Apps sheet */
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:58%;overflow:auto;background:var(--surface);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:16px;box-shadow:0 -14px 40px rgba(0,0,0,.65);z-index:20}
+#sheet p{margin:0 0 10px;font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+#apps{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Gamepad: strictly 1 screen */
+#game{height:100%;gap:0}
+.pad-shell{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;background:radial-gradient(circle at 50% 25%,#1a2030,#0f131b);border:1px solid var(--line);border-radius:26px;padding:12px;touch-action:none}
+.pad-col{min-height:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:8px}
+.triggers{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:none}
+.triggers button{padding:8px 6px;font-size:11.5px;border-radius:12px;background:rgba(255,255,255,.04)}
+
+.pad-stage{flex:1;min-height:0;width:100%;display:grid;place-items:center}
+.stick{width:min(32vw,34vh,172px);aspect-ratio:1;border-radius:50%;background:var(--bg);border:2px solid rgba(255,255,255,.15);position:relative;touch-action:none;box-shadow:inset 0 6px 18px rgba(0,0,0,.55)}
+.stick i{position:absolute;left:27%;top:27%;width:46%;height:46%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#465066,#222734);border:2px solid rgba(255,255,255,.28);pointer-events:none;box-shadow:0 6px 14px rgba(0,0,0,.45)}
+
+.dpad-box{width:min(32vw,34vh,172px);aspect-ratio:1;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:6px}
+.dpad-box button{padding:0;border-radius:14px;background:var(--bg)}
+.abxy-box{width:min(32vw,34vh,172px);aspect-ratio:1;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:6px}
+.abxy-box button{padding:0;border-radius:50%;background:var(--bg);font-size:15px;font-weight:800}
+.abxy-box .u{border-color:rgba(245,158,11,.55);color:var(--warn)}
+.abxy-box .l{border-color:rgba(56,189,248,.55);color:#38bdf8}
+.abxy-box .r{border-color:rgba(255,93,108,.55);color:var(--err)}
+.abxy-box .d{border-color:rgba(34,197,94,.55);color:var(--ok)}
+
+.switch-pill{display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;background:var(--bg);border:1px solid var(--line);width:100%;max-width:172px;flex:none}
+.switch-pill button{padding:6px 8px;font-size:11px;border:0;border-radius:999px;background:transparent;color:var(--muted)}
+.switch-pill button.active{background:var(--accent);color:#fff}
+.switch-pill button:active{transform:none}
+
+.mid-rail{display:flex;flex-direction:column;justify-content:center;gap:8px;width:86px;flex:none}
+.mid-rail button{padding:9px 6px;font-size:11px;border-radius:999px;background:rgba(255,255,255,.04)}
+.mid-rail .row{gap:5px}.mid-rail .row button{padding:8px 0}
+.mid-rail .exit{background:transparent;color:var(--err);border-color:rgba(255,93,108,.4)}
+
+/* File & Settings */
+.f{display:flex;gap:6px;align-items:center;margin-bottom:8px;background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:6px}
+.f button{padding:8px;border-radius:10px;border:0;background:var(--surface-2)}
+.f .n{flex:1;justify-content:flex-start;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:transparent;border:0;padding:4px 6px;font-size:12.5px}
+h3{margin:0 0 8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+#pr{margin-top:8px;font-size:12px;color:var(--muted)}
+#pr input{margin-top:6px}
+pre{white-space:pre-wrap;font-size:11px;user-select:text;background:var(--bg);padding:10px;border-radius:12px;border:1px solid var(--line);color:var(--muted);max-height:200px;overflow:auto;margin:8px 0 0}
+
+/* Power di header, cincin terisi selama ditahan */
+#power{margin-left:auto;position:relative;width:40px;height:40px;padding:0;border-radius:50%;color:var(--err);background:rgba(255,93,108,.14);border-color:rgba(255,93,108,.45);touch-action:none;flex:none}
+#st:not(:empty)+#power{margin-left:0}
+#power::after{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--err) var(--p),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent 86%,#000 88%);mask:radial-gradient(closest-side,transparent 86%,#000 88%);--p:0deg}
+@property --p{syntax:"<angle>";inherits:false;initial-value:0deg}
+#power.hold::after{--p:360deg;transition:--p 1s linear}
+.head{min-height:61px}
+
+/* Remote muat satu layar */
+main{padding-bottom:80px}
+#remote{height:100%;padding-top:0;gap:8px}
+#remote .card{padding:8px;border-radius:18px;flex:none}
+#remote .center-card{flex:1;min-height:170px;justify-content:center}
+#dp{width:auto;height:100%;max-height:250px;max-width:100%}
+#tpw{flex:1;min-height:0}
+#tp{height:auto;flex:1;min-height:0}
+.util-grid button,.nav-row button,.media-row button{min-height:42px;padding:8px}
+.vc-pill button{padding:8px}.mute-btn{min-height:80px}
+main.game-lock{padding:8px}
+.stick,.dpad-box,.abxy-box{width:min(30vw,48vh,190px)!important}.abxy-box,.dpad-box{gap:2px}
+
+#sheet .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#sheet .top p{margin:0}#sheet .top button{width:36px;height:36px;padding:0}
+
+/* Floating dock */
+.dock-wrap{position:fixed;left:0;right:0;bottom:14px;display:flex;justify-content:center;padding:0 16px;pointer-events:none;z-index:11}
+nav.dock{pointer-events:auto;display:flex;gap:4px;padding:6px;border-radius:999px;background:rgba(20,24,33,.94);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.55)}
+nav.dock button{width:54px;height:42px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--muted)}
+nav.dock button:active{transform:none}
+nav.dock button.active{background:var(--accent);color:#fff}
 </style>
-<div id="st"></div><main>
-<section id="conn" hidden><h2>Sambungkan ke STB</h2><input id="ip" placeholder="IP STB" inputmode="decimal"><input id="pin" type="password" placeholder="PIN" inputmode="numeric"><button onclick="connect()">Sambungkan</button><button onclick="scan()">Cari STB otomatis</button><div id="found"></div></section>
-<section id="remote" hidden>
-<div data-z="Power" class="row"><button class="pw" id="power">⏻</button><span></span><button class="pw" data-k="219">🎙</button></div>
-<div data-z="D-pad / Touchpad"><div class="row"><button onclick="mode(0)">D-pad</button><button onclick="mode(1)">Touchpad</button></div><br>
-<div id="dp"><button class="u" data-k="19">▲</button><button class="l" data-k="21">◀</button><button class="o" data-k="23">OK</button><button class="r" data-k="22">▶</button><button class="d" data-k="20">▼</button></div>
-<div id="tpw" hidden><div id="tp">geser · ketuk · 2 jari scroll</div><br><div class="row"><button onclick="click_(0)">Klik kiri</button><button onclick="click_(1)">Klik kanan</button></div></div></div>
-<div data-z="Navigasi" class="row"><button data-k="4">↩ Kembali</button><button data-k="3">⌂ Home</button><button data-k="82">☰ Menu</button></div>
-<div data-z="Volume / Channel" class="row"><div class="pill"><button data-v="1">＋</button>VOL<button data-v="-1">−</button></div><div class="pill"><button data-v="101">🔇</button><button onclick="show('keyboard');kb.focus()">⌨</button></div><div class="pill"><button data-k="166">▲</button>CH<button data-k="167">▼</button></div></div>
-<div data-z="Media" class="row"><button data-m="88">⏮</button><button data-m="89">⏪</button><button data-m="85">⏯</button><button data-m="90">⏩</button><button data-m="87">⏭</button></div>
-<div data-z="Angka"><details><summary>Angka</summary><div id="num" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div></details></div>
-<div data-z="Aplikasi" id="apps" style="display:flex;flex-wrap:wrap;gap:8px"></div></section>
-<section id="keyboard" hidden><button onclick="kb.focus()">Tampilkan keyboard</button><div class="row"><button data-k="67">Hapus</button><button onclick="send('e=1')">Enter</button></div><input id="url" placeholder="https://link"><button onclick="send('url='+enc($('url').value.trim()))">Buka link di STB</button></section>
-<section id="game" hidden><div class="side"><div class="row"><button data-k="104">L2</button><button data-k="102">L1</button></div><div class="stick" data-a="l"><i></i></div><div class="x"><button class="u" data-k="19">▲</button><button class="l" data-k="21">◀</button><button class="r" data-k="22">▶</button><button class="d" data-k="20">▼</button></div></div>
-<div class="side" style="width:20%;justify-content:center;gap:10px"><button data-k="109">Select</button><button data-k="108">Start</button><button onclick="show('remote')">Keluar</button></div>
-<div class="side"><div class="row"><button data-k="103">R1</button><button data-k="105">R2</button></div><div class="x"><button class="u" data-k="100">Y</button><button class="l" data-k="99">X</button><button class="r" data-k="97">B</button><button class="d" data-k="96">A</button></div><div class="stick" data-a="r"><i></i></div></div></section>
-<section id="file" hidden><div class="f"><button onclick="ls(dir+'/..')">⬆</button><span class="n" id="path"></span><button onclick="mk()">+ Folder</button></div><div id="fl"></div><input type="file" id="fi" multiple onchange="upload()"><div id="pr"></div></section>
-<section id="set" hidden><button onclick="localStorage.removeItem('ok');show('conn')">Putuskan / ubah koneksi</button><button onclick="loadApps()">Pilih pintasan aplikasi</button><div id="al"></div>
-<div class="row"><button onclick="send('sleep=30')">Tidur 30 mnt</button><button onclick="send('sleep=60')">60 mnt</button><button onclick="send('sleep=0')">Batal</button></div>
-<h3>Area remote</h3><div id="zones"></div><button onclick="log()">Lihat log</button><pre id="lg"></pre></section>
-</main><input id="kb" autocomplete="off" autocapitalize="off" spellcheck="false">
-<nav id="nav"><button onclick="show('remote')">Remote</button><button onclick="show('keyboard')">Keyboard</button><button onclick="show('game')">Game</button><button onclick="show('file')">File</button><button onclick="show('set')">Setelan</button></nav>
+
+<div class="shell">
+  <header class="head">
+    <div class="title">TV Deck</div>
+    <div id="st"></div>
+    <button id="power" data-i="power" aria-label="Power (tahan 1 detik)" hidden></button>
+  </header>
+
+  <main id="main">
+    <section id="conn" hidden>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <h3>Sambungkan ke STB</h3>
+        <input id="ip" placeholder="IP STB (mis. 192.168.1.50)" inputmode="decimal">
+        <input id="pin" type="password" placeholder="PIN" inputmode="numeric">
+        <div class="row">
+          <button onclick="connect()" style="background:var(--accent);border-color:var(--accent);color:#fff">Sambungkan</button>
+          <button onclick="scan()">Cari Otomatis</button>
+        </div>
+        <div id="found" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </section>
+
+    <section id="remote" hidden>
+      <div class="card util-grid">
+        <button data-k="219" data-i="mic" aria-label="Google Assistant"></button>
+        <button id="tg" onclick="mode($('tpw').hidden?1:0)" aria-label="Mode kontrol"></button>
+        <button data-i="apps" onclick="$('sheet').hidden=!$('sheet').hidden" aria-label="Aplikasi"></button>
+        <button data-i="kb" onclick="kb.focus()" aria-label="Keyboard"></button>
+      </div>
+
+      <div data-z="D-pad" class="card center-card">
+        <div id="dp">
+          <button class="u" data-k="19" data-i="up" aria-label="Atas"></button>
+          <button class="l" data-k="21" data-i="left" aria-label="Kiri"></button>
+          <button class="o" data-k="23" aria-label="OK">OK</button>
+          <button class="r" data-k="22" data-i="right" aria-label="Kanan"></button>
+          <button class="d" data-k="20" data-i="down" aria-label="Bawah"></button>
+        </div>
+        <div id="tpw" hidden>
+          <div id="tp">geser · ketuk · 2 jari scroll</div>
+          <div class="row">
+            <button onclick="click_(0)">Klik kiri</button>
+            <button onclick="click_(1)">Klik kanan</button>
+          </div>
+        </div>
+      </div>
+
+      <div data-z="Navigasi" class="card row nav-row">
+        <button data-k="4" data-i="back" aria-label="Kembali"></button>
+        <button data-k="3" data-i="home" aria-label="Home"></button>
+        <button data-k="82" data-i="menu" aria-label="Menu"></button>
+      </div>
+
+      <div data-z="Volume / Channel" class="card vc-card">
+        <div class="vc-pill">
+          <button data-v="1" data-i="plus" aria-label="Volume naik"></button>
+          <span>VOL</span>
+          <button data-v="-1" data-i="minus" aria-label="Volume turun"></button>
+        </div>
+        <button class="mute-btn" data-v="101" data-i="mute" aria-label="Bisu"></button>
+        <div class="vc-pill">
+          <button data-k="166" data-i="up" aria-label="Channel naik"></button>
+          <span>CH</span>
+          <button data-k="167" data-i="down" aria-label="Channel turun"></button>
+        </div>
+      </div>
+
+      <div data-z="Media" class="card row media-row">
+        <button data-m="88" data-i="prev" aria-label="Sebelumnya"></button>
+        <button data-m="89" data-i="rew" aria-label="Mundur"></button>
+        <button data-m="85" data-i="play" aria-label="Putar/Jeda"></button>
+        <button data-m="90" data-i="ff" aria-label="Maju"></button>
+        <button data-m="87" data-i="next" aria-label="Berikutnya"></button>
+      </div>
+    </section>
+
+    <section id="game" hidden>
+      <div class="pad-shell">
+        <div class="pad-col">
+          <div class="triggers">
+            <button data-k="104">L2</button>
+            <button data-k="102">L1</button>
+          </div>
+          <div class="pad-stage">
+            <div id="padStickL" class="stick" data-a="l"><i></i></div>
+            <div id="padDpadL" class="dpad-box" hidden>
+              <button class="u" data-h="hy=-1" data-i="up" aria-label="Atas"></button>
+              <button class="l" data-h="hx=-1" data-i="left" aria-label="Kiri"></button>
+              <button class="r" data-h="hx=1" data-i="right" aria-label="Kanan"></button>
+              <button class="d" data-h="hy=1" data-i="down" aria-label="Bawah"></button>
+            </div>
+          </div>
+          <div class="switch-pill" role="group" aria-label="Mode kiri">
+            <button id="swLStick" class="active" type="button" onclick="modeL('stick')">Analog</button>
+            <button id="swLDpad" type="button" onclick="modeL('dpad')">D-Pad</button>
+          </div>
+        </div>
+
+        <div class="mid-rail">
+          <button data-k="109">Select</button>
+          <button data-k="3" data-i="home" aria-label="Home"></button>
+          <button data-k="108">Start</button>
+          <div class="row"><button data-k="106">L3</button><button data-k="107">R3</button></div>
+          <button class="exit" onclick="show('remote')" aria-label="Keluar"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></button>
+        </div>
+
+        <div class="pad-col">
+          <div class="triggers">
+            <button data-k="103">R1</button>
+            <button data-k="105">R2</button>
+          </div>
+          <div class="pad-stage">
+            <div id="padAbxyR" class="abxy-box">
+              <button class="u" data-k="100">Y</button>
+              <button class="l" data-k="99">X</button>
+              <button class="r" data-k="97">B</button>
+              <button class="d" data-k="96">A</button>
+            </div>
+            <div id="padStickR" class="stick" data-a="r" hidden><i></i></div>
+          </div>
+          <div class="switch-pill" role="group" aria-label="Mode kanan">
+            <button id="swRAbxy" class="active" type="button" onclick="modeR('abxy')">Tombol</button>
+            <button id="swRStick" type="button" onclick="modeR('stick')">Analog</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="file" hidden>
+      <div class="card">
+        <div class="f">
+          <button data-i="up" onclick="ls(dir+'/..')" aria-label="Naik folder"></button>
+          <span class="n" id="path"></span>
+          <button data-i="folder" onclick="mk()" aria-label="Folder baru"></button>
+          <button data-i="upload" onclick="$('fi').click()" aria-label="Unggah"></button>
+        </div>
+        <div id="fl"></div>
+        <input type="file" id="fi" multiple hidden onchange="upload()">
+        <div id="pr"></div>
+      </div>
+    </section>
+
+    <section id="set" hidden>
+      <div class="card" style="display:flex;flex-direction:column;gap:8px">
+        <h3>Koneksi</h3>
+        <button onclick="localStorage.removeItem('ok');show('conn')">Putuskan / ubah koneksi</button>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:8px">
+        <h3>Pintasan Aplikasi</h3>
+        <button onclick="loadApps()">Pilih pintasan aplikasi</button>
+        <div id="al" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+      <div class="card">
+        <h3>Timer Tidur</h3>
+        <div class="row">
+          <button onclick="send('sleep=30')">30 mnt</button>
+          <button onclick="send('sleep=60')">60 mnt</button>
+          <button onclick="send('sleep=0')">Batal</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Area Remote</h3>
+        <div id="zones"></div>
+      </div>
+      <div class="card">
+        <h3>Log</h3>
+        <button onclick="log()" style="width:100%">Lihat log</button>
+        <pre id="lg"></pre>
+      </div>
+    </section>
+  </main>
+
+
+
+  <div id="sheet" hidden>
+    <div class="top"><p>Aplikasi (pilih di Setelan)</p><button onclick="$('sheet').hidden=true" aria-label="Tutup">✕</button></div>
+    <div id="apps"></div>
+  </div>
+
+  <input id="kb" autocomplete="off" autocapitalize="off" spellcheck="false">
+
+  <div id="dockWrap" class="dock-wrap">
+    <nav id="nav" class="dock" aria-label="Navigasi utama">
+      <button data-nav="remote" data-i="remote" onclick="show('remote')" aria-label="Remote"></button>
+      <button data-nav="game" data-i="pad" onclick="show('game')" aria-label="Game"></button>
+      <button data-nav="file" data-i="folder" onclick="show('file')" aria-label="File"></button>
+      <button data-nav="set" data-i="gear" onclick="show('set')" aria-label="Setelan"></button>
+    </nav>
+  </div>
+</div>
+
 <script>
+/* Font Awesome Round style SVG paths */
+const I={
+  power:'M12 3v9M18.36 6.64a9 9 0 1 1-12.73 0',
+  up:'M6.5 14.5 12 9l5.5 5.5',
+  down:'M6.5 9.5 12 15l5.5-5.5',
+  left:'M14.5 6.5 9 12l5.5 5.5',
+  right:'M9.5 6.5 15 12l-5.5 5.5',
+  back:'M9 7 4 12l5 5M4.5 12H15a5 5 0 0 1 0 10h-3.5',
+  home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z',
+  menu:'M3.5 6.5h17M3.5 12h17M3.5 17.5h17',
+  plus:'M12 4.5v15M4.5 12h15',
+  minus:'M4.5 12h15',
+  mute:'M11 5 6.5 9H3.5v6h3L11 19V5ZM21 9.5l-5 5M16 9.5l5 5',
+  mic:'M12 3a3.5 3.5 0 0 0-3.5 3.5v5a3.5 3.5 0 0 0 7 0v-5A3.5 3.5 0 0 0 12 3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7',
+  kb:'M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11ZM7 10h.01M12 10h.01M17 10h.01M8 15h8',
+  apps:'M4 4h6.5v6.5H4V4ZM13.5 4H20v6.5h-6.5V4ZM4 13.5h6.5V20H4v-6.5ZM13.5 13.5H20V20h-6.5v-6.5Z',
+  touch:'M5.5 4 19 11.5l-6.5 2-2.5 6.5L5.5 4Z',
+  dpad:'M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5v-6H9V3.5Z',
+  prev:'M5.5 5.5v13M18.5 6 9.5 12l9 6V6Z',
+  next:'M18.5 5.5v13M5.5 6l9 6-9 6V6Z',
+  rew:'M11.5 6 3.5 12l8 6V6ZM20.5 6l-8 6 8 6V6Z',
+  ff:'M3.5 6l8 6-8 6V6ZM12.5 6l8 6-8 6V6Z',
+  play:'M6.5 5.5 18 12 6.5 18.5V5.5Z',
+  remote:'M7.5 2.5h9A2.5 2.5 0 0 1 19 5v14a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 19V5a2.5 2.5 0 0 1 2.5-2.5ZM12 7.5h.01M9.5 13.5h5M12 11v5',
+  pad:'M4.5 10A4 4 0 0 1 8.5 6h7a4 4 0 0 1 4 4l1.2 7.2a2.4 2.4 0 0 1-4 2L14.5 16h-5l-2.2 3.2a2.4 2.4 0 0 1-4-2L4.5 10ZM8.5 10v3M7 11.5h3',
+  folder:'M3 7a2.5 2.5 0 0 1 2.5-2.5H9l2 2h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5V7Z',
+  file:'M6 3.5h8l4.5 4.5v12.5A1.5 1.5 0 0 1 17 22H7a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 6 3.5ZM14 3.5V8h4.5',
+  gear:'M10.3 3h3.4l.5 2.4 1.8 1 2.3-.8 1.7 3-1.8 1.600v2.100l1.8 1.600-1.700 3-2.300-.8-1.800 1-.5 2.4h-3.400l-.5-2.400-1.800-1-2.300.8-1.700-3 1.800-1.600v-2.100L4 8.600l1.700-3 2.300.8 1.800-1zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  upload:'M12 16V4M7 9l5-5 5 5M4 20h16',
+  dl:'M12 4v12M7 11l5 5 5-5M4 20h16',
+  edit:'M4 20h4.5L19 9.5 14.5 5 4 15.5V20Z',
+  trash:'M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5l.9 13a2 2 0 0 0 2 1.8h5.2a2 2 0 0 0 2-1.8l.9-13'
+};
+const ic=n=>`<svg viewBox="0 0 24 24"><path d="${I[n]}"/></svg>`;
+for(const b of document.querySelectorAll('[data-i]'))b.insertAdjacentHTML('afterbegin',ic(b.dataset.i));
+
 const $=i=>document.getElementById(i),enc=encodeURIComponent,kb=$('kb'),all=s=>document.querySelectorAll(s);
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 for(const i of ['ip','pin'])$(i).value=localStorage.getItem(i)||'';
 const url=p=>`http://${$('ip').value.trim()}:8899/?p=${enc($('pin').value.trim())}&${p}`;
-const APPV='2.0',host=()=>$('ip').value.trim();
+const APPV='2.1',host=()=>$('ip').value.trim();
 let ws,opening,id=0;const wait=new Map();
 function open_(){if(ws&&ws.readyState==1)return Promise.resolve();
 return opening||=new Promise((ok,no)=>{const s=new WebSocket(`ws://${host()}:8899/?p=${enc($('pin').value.trim())}`),t=setTimeout(()=>s.close(),3000);
@@ -66,19 +386,50 @@ const base=me.slice(0,me.lastIndexOf('.')+1);$('found').replaceChildren();let n=
 for(let i=1;i<255;i+=32){$('st').textContent=`Mencari... ${Math.round(i/254*100)}%`;await Promise.all([...Array(32)].map(async(_,j)=>{const ip=base+(i+j);if(i+j<255&&await hello(ip,1200)){n++;$('found').append(btn('STB di '+ip,()=>{$('ip').value=ip}))}}))}
 $('st').textContent=n?'':'STB tidak ditemukan'}
 const send=p=>req(p);
-function show(n){for(const s of all('main>section'))s.hidden=s.id!=n;$('nav').hidden=n=='conn'||n=='game';kb.blur();window.App&&App.land(n=='game');if(n=='file')ls(dir)}
+
+function modeL(m){
+  const stick=m!=='dpad';
+  put('padL',m);
+  if($('padStickL').hidden===stick){$('padStickL').firstChild.style.transform='';send(stick?'hx=0&hy=0':'lx=0&ly=0')}
+  $('padStickL').hidden=!stick; $('padDpadL').hidden=stick;
+  $('swLStick').classList.toggle('active',stick); $('swLDpad').classList.toggle('active',!stick);
+}
+function modeR(m){
+  const abxy=m!=='stick';
+  put('padR',m);
+  if($('padStickR').hidden===!abxy){$('padStickR').firstChild.style.transform='';if(abxy)send('rx=0&ry=0')}
+  $('padAbxyR').hidden=!abxy; $('padStickR').hidden=abxy;
+  $('swRAbxy').classList.toggle('active',abxy); $('swRStick').classList.toggle('active',!abxy);
+}
+
+function show(n){
+  for(const s of all('main>section'))s.hidden=s.id!=n;
+  $('main').classList.toggle('game-lock',n=='game');
+  $('dockWrap').hidden=n=='conn'||n=='game';
+  $('power').hidden=n!='remote';
+  $('sheet').hidden=true;
+  document.querySelector('.head').hidden=n=='game';
+  for(const b of all('nav.dock button'))b.classList.toggle('active',b.dataset.nav==n);
+  kb.blur();
+  window.App&&App.land(n=='game');
+  if(n=='file')ls(dir);
+}
 async function connect(){if(ws){ws.close();ws=null}if(await send('ping=1')!==null){for(const i of ['ip','pin'])localStorage.setItem(i,$(i).value.trim());localStorage.setItem('ok',1);show('remote');const v=await hello(host(),2000);if(v&&v!=APPV)$('st').textContent=`Versi beda: modul ${v}, APK ${APPV}. Perbarui.`}else show('conn')}
-for(const n of [1,2,3,4,5,6,7,8,9,0]){const b=document.createElement('button');b.textContent=n;b.dataset.k=7+n;$('num').append(b)}
+
 for(const b of all('[data-k],[data-v],[data-m]')){const d=b.dataset;let on=0,w,t;
 b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);on=1;b.classList.add('on');navigator.vibrate?.(12);
 if(d.m)return send('m='+d.m);const p=d.v?'v='+d.v:'k='+d.k;send(p);
 const game=b.closest('#game');if(!game&&(d.v&&d.v!='101'||d.k>=19&&d.k<=22||d.k>=166&&d.k<=167))w=setTimeout(()=>t=setInterval(()=>{if(d.k)send(p+'&u=1');send(p)},200),400)};
 b.onpointerup=b.onpointercancel=()=>{if(!on)return;on=0;b.classList.remove('on');clearTimeout(w);clearInterval(t);if(d.k)send('k='+d.k+'&u=1')}}
-let pw;$('power').onpointerdown=()=>pw=setTimeout(()=>{navigator.vibrate?.(60);send('k=26');send('k=26&u=1')},1000);
-$('power').onpointerup=$('power').onpointerleave=$('power').onpointercancel=()=>clearTimeout(pw);
-function mode(m){$('dp').hidden=m;$('tpw').hidden=!m;put('mode',m)}mode(get('mode',0));
+
+let pw;const P=$('power'),stopP=()=>{clearTimeout(pw);P.classList.remove('hold')};
+P.onpointerdown=e=>{e.preventDefault();P.classList.add('hold');pw=setTimeout(()=>{stopP();navigator.vibrate?.(60);send('k=26');send('k=26&u=1')},1000)};
+P.onpointerup=P.onpointerleave=P.onpointercancel=stopP;
+
+function mode(m){$('dp').hidden=m;$('tpw').hidden=!m;put('mode',m);$('tg').innerHTML=ic(m?'dpad':'touch')}
+mode(get('mode',0));
+
 const click_=b=>{send('mb='+b);send(`mb=${b}&u=1`)};
-// gerakan digabung: hanya satu request berjalan, sisanya dijumlahkan
 let mx=0,my=0,mw=0,busy=0,ax={};
 async function flush(){if(busy)return;busy=1;for(;;){let p=[];const x=Math.trunc(mx),y=Math.trunc(my),w=Math.trunc(mw);
 if(x){p.push('mx='+x);mx-=x}if(y){p.push('my='+y);my-=y}if(w){p.push('w='+w);mw-=w}for(const k in ax)p.push(k+'='+ax[k]);ax={};if(!p.length)break;await send(p.join('&'))}busy=0}
@@ -87,30 +438,35 @@ tp.onpointerdown=e=>{tp.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);if
 tp.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const x=e.clientX-o.clientX,y=e.clientY-o.clientY;pts.set(e.pointerId,e);moved+=Math.abs(x)+Math.abs(y);if(moved>8)clearTimeout(hold);
 if(pts.size>1)mw-=y/40;else{mx+=x*1.6;my+=y*1.6}flush()};
 tp.onpointerup=tp.onpointercancel=e=>{pts.delete(e.pointerId);if(pts.size)return;clearTimeout(hold);if(held){held=0;send('mb=0&u=1')}else if(moved<8&&e.type=='pointerup')click_(0)};
+
 for(const s of all('.stick')){const a=s.dataset.a,knob=s.firstChild;let id=null;
 const set=(x,y)=>{knob.style.transform=`translate(${x*70}%,${y*70}%)`;ax[a+'x']=Math.round(x*100);ax[a+'y']=Math.round(y*100);flush()};
 s.onpointermove=e=>{if(e.pointerId!==id)return;const r=s.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;const l=Math.max(1,Math.hypot(x,y));set(x/l,y/l)};
 s.onpointerdown=e=>{id=e.pointerId;s.setPointerCapture(id);s.onpointermove(e)};s.onpointerup=s.onpointercancel=()=>{id=null;set(0,0)}}
+
 const S='     ';let old=S;kb.value=S;
 kb.oninput=()=>{const a=[...old],b=[...kb.value];let i=0;while(i<a.length&&i<b.length&&a[i]==b[i])i++;old=kb.value;send(`d=${a.length-i}&t=${enc(b.slice(i).join(''))}`);if(old.length<2||old.length>200)old=kb.value=S};
 kb.onkeydown=e=>{if(e.key=='Enter'){send('e=1');old=kb.value=S}};
+
 let pins=get('pins',{});
 function btn(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
+function ib(n,fn){const b=btn('',fn);b.innerHTML=ic(n);return b}
 function drawApps(){$('apps').replaceChildren(...Object.entries(pins).map(([p,n])=>btn(n,()=>send('app='+enc(p)))))}
 async function loadApps(){const t=await send('apps=1');if(!t)return;$('al').replaceChildren(...Object.entries(JSON.parse(t)).map(([p,n])=>{const b=btn(n,()=>{p in pins?delete pins[p]:pins[p]=n;b.classList.toggle('on');put('pins',pins);drawApps()});b.classList.toggle('on',p in pins);return b}))}
-const zs=[...all('[data-z]')];let order=get('order',zs.map(z=>z.dataset.z)),off=get('off',[]);
+
+const zs=[...all('[data-z]')],names=zs.map(z=>z.dataset.z);let order=[...new Set([...get('order2',[]),...names])].filter(n=>names.includes(n)),off=get('off2',[]);
 function zones(){$('zones').replaceChildren(...order.map((n,i)=>{const z=zs.find(z=>z.dataset.z==n);$('remote').append(z);z.hidden=off.includes(n);
 const r=document.createElement('div');r.className='f';const s=document.createElement('span');s.className='n';s.textContent=n;
-r.append(s,btn(z.hidden?'Tampilkan':'Sembunyikan',()=>{off=z.hidden?off.filter(x=>x!=n):[...off,n];put('off',off);zones()}),btn('↑',()=>{if(i){[order[i-1],order[i]]=[n,order[i-1]];put('order',order);zones()}}));return r}))}
+r.append(s,btn(z.hidden?'Tampilkan':'Sembunyikan',()=>{off=z.hidden?off.filter(x=>x!=n):[...off,n];put('off2',off);zones()}),ib('up',()=>{if(i){[order[i-1],order[i]]=[n,order[i-1]];put('order2',order);zones()}}));return r}))}
+
 let dir='/sdcard';
 async function ls(p){const t=await req('ls='+enc(p));if(!t)return;const j=JSON.parse(t);dir=j.path;$('path').textContent=dir;
 $('fl').replaceChildren(...j.list.map(f=>{const full=dir+'/'+f.n,r=document.createElement('div');r.className='f';
-const n=btn((f.d?'📁 ':'📄 ')+f.n+(f.d?'':` (${(f.s/1048576).toFixed(1)} MB)`),()=>f.d&&ls(full));n.className='n';r.append(n);
-if(!f.d)r.append(btn('⬇',()=>window.App&&App.dl(url('dl='+enc(full)),f.n)));
+const n=ib(f.d?'folder':'file',()=>f.d&&ls(full));n.className='n';n.append(f.n+(f.d?'':` (${(f.s/1048576).toFixed(1)} MB)`));r.append(n);
+if(!f.d)r.append(ib('dl',()=>window.App&&App.dl(url('dl='+enc(full)),f.n)));
 if(/\.apk$/i.test(f.n))r.append(btn('Pasang',async()=>{$('pr').textContent='Memasang...';$('pr').textContent=await req('apk='+enc(full),120000)===null?'Gagal':'Terpasang'}));
-r.append(btn('✎',async()=>{const v=prompt2('Nama baru',f.n);if(v){await send(`mv=${enc(full)}&to=${enc(dir+'/'+v)}`);done()}}),
-btn('🗑',async e=>{const b=e.target;if(b.textContent!='Yakin?'){b.textContent='Yakin?';return}await send('rm='+enc(full));ls(dir)}));return r}))}
-// WebView tidak punya prompt(), jadi pakai kotak sendiri
+r.append(ib('edit',async()=>{const v=prompt2();if(v){await send(`mv=${enc(full)}&to=${enc(dir+'/'+v)}`);done()}}),
+ib('trash',async e=>{const b=e.currentTarget;if(!b.classList.contains('on')){b.classList.add('on');return}await send('rm='+enc(full));ls(dir)}));return r}))}
 function prompt2(){return $('pr').dataset.v||($('pr').innerHTML='<input id="nm" placeholder="Ketik nama di sini, lalu tekan tombolnya lagi">',$('nm').oninput=e=>$('pr').dataset.v=e.target.value,null)}
 async function mk(){const v=prompt2();if(v){await send('mkdir='+enc(dir+'/'+v));done()}}
 function done(){delete $('pr').dataset.v;$('pr').textContent='';ls(dir)}
@@ -118,5 +474,12 @@ async function upload(){for(const f of $('fi').files){const ok=await new Promise
 x.upload.onprogress=e=>$('pr').textContent=`${f.name} ${Math.round(e.loaded/e.total*100)}%`;x.onload=()=>res(x.status==200);x.onerror=()=>res(false);x.send(f)});
 if(!ok){$('pr').textContent='Gagal: '+f.name;return}}$('fi').value='';done()}
 async function log(){$('lg').textContent=await send('log=1')||'Log kosong'}
+
+for(const b of all('[data-h]')){const[k]=b.dataset.h.split('=');
+b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add('on');navigator.vibrate?.(12);send(b.dataset.h)};
+b.onpointerup=b.onpointercancel=()=>{b.classList.remove('on');send(k+'=0')}}
+
+modeL(get('padL','stick'));
+modeR(get('padR','abxy'));
 zones();drawApps();if(localStorage.getItem('ok'))connect();else show('conn');
 </script>

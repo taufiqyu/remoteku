@@ -25,6 +25,7 @@ static int make(int kind) {
         ioctl(f, UI_SET_EVBIT, EV_ABS);
         int axis[] = {ABS_X, ABS_Y, ABS_Z, ABS_RZ};
         for (i = 0; i < 4; i++) { ioctl(f, UI_SET_ABSBIT, axis[i]); d.absmin[axis[i]] = -100; d.absmax[axis[i]] = 100; }
+        for (i = ABS_HAT0X; i <= ABS_HAT0Y; i++) { ioctl(f, UI_SET_ABSBIT, i); d.absmin[i] = -1; d.absmax[i] = 1; }
     }
     if (write(f, &d, sizeof d) != sizeof d || ioctl(f, UI_DEV_CREATE)) { perror("buat perangkat"); return -1; }
     return f;

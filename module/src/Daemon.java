@@ -8,7 +8,7 @@ import org.json.JSONObject;
 
 public class Daemon {
     static final String DATA = "/data/adb/remoteku/";
-    static final String VERSION = "2.0";
+    static final String VERSION = "2.1";
     static OutputStream vin;
     static Context ctx;
     static int fails;
@@ -20,7 +20,7 @@ public class Daemon {
         int[] k = {19,103, 20,108, 21,105, 22,106, 23,353, 4,158, 3,172, 82,139, 26,116, 24,115, 25,114, 164,113,
                 85,164, 87,163, 88,165, 89,168, 90,208, 66,28, 67,14, 166,402, 167,403, 219,583, 84,217};
         for (int i = 0; i < k.length; i += 2) KEY.put(k[i], k[i + 1]);
-        int[] p = {96,304, 97,305, 99,307, 100,308, 102,310, 103,311, 104,312, 105,313, 109,314, 108,315};
+        int[] p = {96,304, 97,305, 99,307, 100,308, 102,310, 103,311, 104,312, 105,313, 109,314, 108,315, 106,317, 107,318};
         for (int i = 0; i < p.length; i += 2) PAD.put(p[i], p[i + 1]);
     }
 
@@ -208,9 +208,9 @@ public class Daemon {
         if (q.containsKey("w")) ev(1, 2, 8, num(q, "w"));
         if (q.containsKey("mb")) ev(1, 1, 272 + num(q, "mb"), "1".equals(q.get("u")) ? 0 : 1);
         // stik analog gamepad, -100..100
-        String[] axis = {"lx", "ly", "rx", "ry"};
-        int[] code = {0, 1, 2, 5};
-        for (int i = 0; i < 4; i++) if (q.containsKey(axis[i])) ev(2, 3, code[i], num(q, axis[i]));
+        String[] axis = {"lx", "ly", "rx", "ry", "hx", "hy"};
+        int[] code = {0, 1, 2, 5, 16, 17};
+        for (int i = 0; i < 6; i++) if (q.containsKey(axis[i])) ev(2, 3, code[i], num(q, axis[i]));
         if (q.containsKey("set") || q.containsKey("82")) run("am", "start", "-a", "android.settings.SETTINGS");
         String url = q.get("url");
         if (url != null && url.matches("(?i)https?://.+")) run("am", "start", "-a", "android.intent.action.VIEW", "-d", url);
